@@ -53,7 +53,7 @@ async function fetchJson(url) {
 }
 
 async function geocode(text) {
-  const url = "https://nominatim.openstreetmap.org/search?q=" +
+  const url = "https://geocoding.geo.census.gov/geocoder/locations/invalid" +
     encodeURIComponent(text) + "&countrycodes=us&format=json&limit=1";
   let results;
   try {
