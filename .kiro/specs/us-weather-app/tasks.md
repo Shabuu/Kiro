@@ -63,8 +63,8 @@ The app is plain HTML and JavaScript (function declarations only) in one app fol
     - Contents: `@echo off`, `cd /d "%~dp0"`, then `powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0server.ps1"`
     - _Requirements: 4.6_
 
-- [ ] 5. Start the prototype for browser testing
-  - [-] 5.1 Start the server and open the app in a browser
+- [x] 5. Start the prototype for browser testing
+  - [x] 5.1 Start the server and open the app in a browser
     - Start `server.ps1` (or `start-server.bat` if direct PowerShell startup fails) as a background process, not a blocking shell command
     - Open `http://localhost:8080/` in the default web browser so the user can test
     - _Requirements: 4.1, 4.2, 4.6, 4.7_

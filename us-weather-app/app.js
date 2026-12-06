@@ -137,11 +137,33 @@ function weekdayName(startTime) {
   return date.toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
 }
 
-function formatTemperature(value) {
+let useCelsius = false;
+let lastName = null;
+let lastPeriods = null;
+
+function formatTemperature(value, sourceUnit) {
   if (typeof value !== "number" || !isFinite(value)) {
     return NOT_AVAILABLE;
   }
-  return Math.round(value) + "\u00B0F";
+  const fahrenheit = sourceUnit === "C" ? value * 9 / 5 + 32 : value;
+  if (useCelsius) {
+    return Math.round((fahrenheit - 32) * 5 / 9) + "\u00B0C";
+  }
+  return Math.round(fahrenheit) + "\u00B0F";
+}
+
+function renderResults() {
+  if (!lastPeriods) {
+    return;
+  }
+  showConditions(lastName, lastPeriods[0]);
+  showTable(lastPeriods);
+}
+
+function onToggleUnit() {
+  useCelsius = !useCelsius;
+  document.getElementById("unit-toggle").textContent = useCelsius ? "Switch to \u00B0F" : "Switch to \u00B0C";
+  renderResults();
 }
 
 function showConditions(name, period) {
@@ -151,7 +173,7 @@ function showConditions(name, period) {
   const lines = [
     valueOrNA(name),
     iconFor(p.shortForecast),
-    "Temperature: " + formatTemperature(p.temperature),
+    "Temperature: " + formatTemperature(p.temperature, p.temperatureUnit),
     "Forecast: " + valueOrNA(p.shortForecast),
     "Wind speed: " + valueOrNA(p.windSpeed),
     "Wind direction: " + formatWindDirection(p.windDirection),
@@ -210,7 +232,7 @@ function showTable(periods) {
     const cells = [
       weekdayName(day.startTime),
       icon === "" ? "[no icon]" : icon,
-      formatTemperature(day.temperature),
+      formatTemperature(day.temperature, day.temperatureUnit),
       valueOrNA(day.shortForecast)
     ];
     for (let c = 0; c < cells.length; c++) {
@@ -223,6 +245,7 @@ function showTable(periods) {
 }
 
 function showError(message) {
+  lastPeriods = null;
   document.getElementById("conditions").textContent = message;
   document.getElementById("forecast-body").textContent = "";
 }
@@ -270,8 +293,9 @@ async function search(text) {
     if (!Array.isArray(periods) || periods.length === 0) {
       throw new Error("empty");
     }
-    showConditions(place.name, periods[0]);
-    showTable(periods);
+    lastName = place.name;
+    lastPeriods = periods;
+    renderResults();
   } catch (e) {
     showError(messageFor(e, stage));
   } finally {
@@ -289,3 +313,4 @@ function onSubmit(event) {
 }
 
 document.getElementById("form").addEventListener("submit", onSubmit);
+document.getElementById("unit-toggle").addEventListener("click", onToggleUnit);
