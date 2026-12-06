@@ -25,12 +25,14 @@ The US Weather App is a small web page that shows current weather conditions and
 
 #### Acceptance Criteria
 
-1. THE Weather_App SHALL provide a City_Input that accepts free-text city names of up to 100 characters and SHALL contain no hardcoded or stored list of city names.
-2. WHEN the end user submits a city name, THE Weather_App SHALL send the trimmed text to the Geocoder with a restriction to the United States and a result limit of 1, before sending any request to the NWS_API.
-3. WHEN the Geocoder returns at least one result within 10 seconds, THE Weather_App SHALL use the latitude and longitude of the first result for the NWS_API requests.
-4. IF the submitted city name is empty, whitespace-only, or longer than 100 characters, THEN THE Weather_App SHALL display a message in the Conditions_Display stating that a valid city name is required and SHALL send no request to the Geocoder.
-5. IF the Geocoder returns zero results or fails or does not respond within 10 seconds, THEN THE Weather_App SHALL display a message in the Conditions_Display stating that the city was not found or the lookup failed, SHALL send no request to the NWS_API, and SHALL keep the entered text in the City_Input.
-6. THE Weather_App SHALL send browser network requests only to the Geocoder and the NWS_API, so that no cross-origin errors appear in the browser console.
+1. THE Weather_App SHALL provide a City_Input that accepts free-text city names of 1 to 100 characters, measured after removing leading and trailing whitespace.
+2. WHEN the end user submits a city name whose trimmed length is 1 to 100 characters, THE Weather_App SHALL send the trimmed text to the Geocoder with a restriction to the United States and a result limit of 1, before sending any request to the NWS_API.
+3. WHEN the Geocoder returns at least one result within 10 seconds of the request being sent, THE Weather_App SHALL use the latitude and longitude of the first result for the NWS_API requests.
+4. IF the submitted city name is empty, whitespace-only, or longer than 100 characters after trimming, THEN THE Weather_App SHALL display a message in the Conditions_Display stating that a valid city name is required, SHALL send no request to the Geocoder, and SHALL keep the entered text in the City_Input.
+5. IF the Geocoder returns zero results, returns an error, or does not respond within 10 seconds of the request being sent, THEN THE Weather_App SHALL display a message in the Conditions_Display stating that the city was not found or the lookup failed, SHALL send no request to the NWS_API, and SHALL keep the entered text in the City_Input.
+6. THE Weather_App SHALL send browser network requests only to the Geocoder and the NWS_API, so that zero cross-origin errors appear in the browser console during a city lookup.
+7. THE Weather_App SHALL contain no hardcoded or stored list of city names.
+8. WHILE a Geocoder request is in progress, THE Weather_App SHALL ignore further submissions so that no more than 1 Geocoder request is outstanding at a time.
 
 ### Requirement 2: Current Conditions Display
 
@@ -38,12 +40,14 @@ The US Weather App is a small web page that shows current weather conditions and
 
 #### Acceptance Criteria
 
-1. WHEN coordinates are obtained, THE Weather_App SHALL request the NWS_API forecast for those coordinates.
-2. WHEN the NWS_API returns data within 10 seconds, THE Weather_App SHALL display in the Conditions_Display the city name, a Weather_Icon, temperature in degrees Fahrenheit, short forecast description, wind speed, wind direction, and relative humidity as a percentage.
-3. THE Weather_App SHALL choose the Weather_Icon by matching keywords in the NWS short forecast text and SHALL display the default icon when no keyword matches.
+1. WHEN coordinates are obtained, THE Weather_App SHALL send one forecast request for those coordinates to the NWS_API.
+2. WHEN the NWS_API returns data within 10 seconds, THE Weather_App SHALL display in the Conditions_Display, within 500 milliseconds of receiving the data, the city name, a Weather_Icon, temperature in whole degrees Fahrenheit (rounded to the nearest integer), short forecast description, wind speed in miles per hour, wind direction as a 16-point compass abbreviation (N, NNE, NE, and so on), and relative humidity as a whole-number percentage from 0 to 100.
+3. WHEN the NWS_API returns a short forecast text, THE Weather_App SHALL choose the Weather_Icon by matching keywords in that text, ignoring letter case.
 4. IF the NWS_API response omits a value, THEN THE Weather_App SHALL display "Not available" in place of that value and SHALL display all other returned values.
-5. IF the NWS_API reports the coordinates are outside its coverage, or fails, or does not respond within 10 seconds, THEN THE Weather_App SHALL replace the Conditions_Display content with an error message and SHALL NOT display previous weather values.
+5. IF the NWS_API reports that the coordinates are outside its coverage or returns an error response, THEN THE Weather_App SHALL replace the Conditions_Display content with an error message indicating whether the cause is out-of-coverage coordinates or a service failure, and SHALL NOT display previous weather values.
 6. WHILE a lookup is in progress, THE Weather_App SHALL display a loading message in the Conditions_Display and SHALL remove the loading message within 500 milliseconds after the lookup completes or fails.
+7. IF no keyword matches the short forecast text, or the short forecast text is omitted, THEN THE Weather_App SHALL display the default icon as the Weather_Icon.
+8. IF the NWS_API does not respond within 10 seconds, THEN THE Weather_App SHALL replace the Conditions_Display content with an error message indicating that the request timed out, SHALL NOT display previous weather values, and SHALL ignore any response that arrives after the 10 seconds.
 
 ### Requirement 3: Five-Day Forecast Table
 
@@ -51,10 +55,11 @@ The US Weather App is a small web page that shows current weather conditions and
 
 #### Acceptance Criteria
 
-1. WHEN the NWS_API returns forecast data, THE Weather_App SHALL display a Forecast_Table with one row for each of the next 5 days.
-2. THE Weather_App SHALL show in each Forecast_Table row the day name, a Weather_Icon, temperature in degrees Fahrenheit, and the short forecast description.
-3. IF the NWS_API returns fewer than 5 days, THEN THE Weather_App SHALL display a row for each day returned.
-4. IF the NWS_API request fails or returns no forecast periods, THEN THE Weather_App SHALL display no Forecast_Table rows from a previous search.
+1. WHEN the NWS_API returns forecast data with at least 1 forecast day, THE Weather_App SHALL display a Forecast_Table with one row for each of the next 5 days, ordered chronologically with the earliest day first, within 2 seconds of receiving the response.
+2. THE Weather_App SHALL show in each Forecast_Table row the full weekday name (for example, "Monday"), a Weather_Icon, the forecast temperature as a whole number followed by the °F unit label, and the complete short forecast description returned by the NWS_API.
+3. IF the NWS_API returns between 1 and 4 forecast days, THEN THE Weather_App SHALL display exactly one row for each day returned and no empty or placeholder rows.
+4. IF the NWS_API request fails, does not respond within 10 seconds, or returns zero forecast periods, THEN THE Weather_App SHALL remove all Forecast_Table rows from any previous search and display an error message indicating that the forecast is unavailable.
+5. IF a Weather_Icon cannot be loaded for a row, THEN THE Weather_App SHALL display a text placeholder in the icon position and still show the day name, temperature, and short forecast description for that row.
 
 ### Requirement 4: Local Server and Browser Testing
 
@@ -62,11 +67,13 @@ The US Weather App is a small web page that shows current weather conditions and
 
 #### Acceptance Criteria
 
-1. WHEN the Server_Script is run, THE Server_Script SHALL start a local HTTP server that serves the Weather_App files on localhost:8080 within 5 seconds and SHALL respond to http://localhost:8080/ with the Weather_App HTML page.
-2. IF the Server_Script cannot bind to port 8080, THEN THE Server_Script SHALL print an error message naming port 8080, SHALL start no server on any other port, and SHALL exit with a non-zero exit code.
-3. IF a browser requests a path that does not match a Weather_App file, THEN THE Server_Script SHALL respond with a not-found response and SHALL continue serving requests.
-4. WHERE path issues prevent the Server_Script from starting directly, THE Launcher_Script SHALL set the working directory to the Weather_App folder and start the Server_Script.
-5. WHEN basic city lookup and current conditions work, THE developer SHALL start the server and open http://localhost:8080/ in a web browser so that the user can test the prototype.
+1. WHEN the Server_Script is run and port 8080 is available, THE Server_Script SHALL start a local HTTP server on localhost:8080 within 5 seconds and SHALL print a message stating the URL http://localhost:8080/.
+2. WHEN a browser requests http://localhost:8080/ while the server is running, THE Server_Script SHALL respond with the Weather_App HTML page within 1 second.
+3. IF the Server_Script cannot bind to port 8080, THEN THE Server_Script SHALL print an error message naming port 8080, SHALL start no server on any other port, and SHALL exit with a non-zero exit code within 5 seconds.
+4. IF a browser requests a path that does not match a file inside the Weather_App folder, THEN THE Server_Script SHALL respond with a not-found response within 1 second and SHALL continue serving subsequent requests.
+5. IF a browser requests a path that resolves to a location outside the Weather_App folder, THEN THE Server_Script SHALL respond with a not-found response and SHALL NOT return the contents of any file outside the Weather_App folder.
+6. WHERE the current working directory is not the Weather_App folder when the developer starts the app, THE Launcher_Script SHALL set the working directory to the Weather_App folder and start the Server_Script, so that the requirements above are satisfied.
+7. WHEN basic city lookup and current conditions work, THE developer SHALL start the server using the Server_Script or Launcher_Script and open http://localhost:8080/ in a web browser so that the user can test the prototype.
 
 ### Requirement 5: JavaScript Validity and Simplicity
 
@@ -74,6 +81,8 @@ The US Weather App is a small web page that shows current weather conditions and
 
 #### Acceptance Criteria
 
-1. WHEN `node --check` is run against each Weather_App JavaScript file, THE Weather_App SHALL produce exit code 0 and no syntax error output, and this check SHALL be the only automated test.
-2. THE Weather_App JavaScript SHALL contain zero `class` declarations, zero `interface` declarations, and no cache or variable that retains geocoding or weather results between separate searches.
-3. THE Weather_App JavaScript SHALL implement all behavior with plain function declarations or function expressions.
+1. WHEN `node --check` is run against each JavaScript file (every file with a `.js` extension) of the Weather_App, THE Weather_App SHALL produce exit code 0 and empty standard error output for that file.
+2. THE Weather_App JavaScript SHALL contain zero `class` declarations, zero `interface` declarations, and zero variables declared outside a function body that store geocoding or weather response data after the search that fetched it has completed.
+3. THE Weather_App JavaScript SHALL implement all behavior with function declarations, function expressions, or arrow functions, and SHALL contain zero `class` constructors and zero `new` expressions that instantiate user-defined types.
+4. THE Weather_App project SHALL contain exactly one automated test, which is the `node --check` run described in criterion 1, and zero other automated test files or test-runner configurations.
+5. IF `node --check` exits with a non-zero code for any Weather_App JavaScript file, THEN THE Weather_App check SHALL report failure, SHALL output the name of each failing file and the line number of the first syntax error in it, and SHALL leave all source files unmodified.

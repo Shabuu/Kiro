@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>US Weather App</title>
+</head>
+<body>
+  <h1>US Weather App</h1>
+
+  <form id="form">
+    <label for="city">City</label>
+    <input id="city" type="text" maxlength="100" placeholder="Enter a US city">
+    <button id="search" type="submit">Search</button>
+  </form>
+
+  <div id="conditions"></div>
+
+  <table id="forecast">
+    <thead>
+      <tr>
+        <th>Day</th>
+        <th>Icon</th>
+        <th>Temp</th>
+        <th>Forecast</th>
+      </tr>
+    </thead>
+    <tbody id="forecast-body"></tbody>
+  </table>
+
+  <script src="app.js"></script>
+</body>
+</html>
